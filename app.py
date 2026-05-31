@@ -11,9 +11,14 @@ st.set_page_config(layout="wide", page_title="Botani Vision")
 CLASS_NAMES = ["sakit", "sehat"]
 IMG_SIZE    = (224, 224)
 
+# ── Load model TFLite (bukan Keras) ───────────────────────────
 @st.cache_resource
 def load_model():
-    return tf.keras.models.load_model("klasifikasi_model.keras")
+    # tf.lite.Interpreter digunakan khusus untuk file .tflite
+    interpreter = tf.lite.Interpreter(model_path="botani_model.tflite")
+    # allocate_tensors() wajib dipanggil sebelum inferensi
+    interpreter.allocate_tensors()
+    return interpreter
 
 model = load_model()
 
@@ -239,7 +244,7 @@ elif st.session_state.page == "processing":
     .prob-table th {{ color:rgba(255,255,255,0.55); font-weight:600; text-align:left; padding:4px 8px; border-bottom:1px solid rgba(255,255,255,0.15); }}
     .prob-table td {{ color:rgba(255,255,255,0.85); padding:6px 8px; }}
     .prob-table tr:hover td {{ background:rgba(255,255,255,0.06); }}
-    .stButton > button {{ background:rgba(255,255,255,0.12) !important; color:white !important; border:1px solid rgba(255,255,255,0.4) !important; border-radius:8px !important; font-weight:600 !important; }}
+    .stButton > button {{ background:rgba(255,255,255,0.12) !important; color:white !important; border:1px solid rgba(255,255,255,0.40) !important; border-radius:8px !important; font-weight:600 !important; }}
     .stButton > button:hover {{ background:rgba(255,255,255,0.25) !important; }}
     </style>
     """, unsafe_allow_html=True)
@@ -248,16 +253,29 @@ elif st.session_state.page == "processing":
 
     img = st.session_state.image
 
-    # ── Inferensi Keras ────────────────────────────────────────
+    # ── Inferensi TFLite (bukan model.predict) ─────────────────
     with st.spinner("Menganalisis gambar daun..."):
+        # 1. Resize dan normalisasi gambar
         img_resized = cv2.resize(img, IMG_SIZE)
         img_array   = img_resized.astype("float32") / 255.0
-        img_array   = np.expand_dims(img_array, axis=0)
-        preds       = model.predict(img_array, verbose=0)[0]  # shape: (2,)
+        img_array   = np.expand_dims(img_array, axis=0)  # shape: (1, 224, 224, 3)
+
+        # 2. Ambil detail input & output tensor dari interpreter
+        input_details  = model.get_input_details()
+        output_details = model.get_output_details()
+
+        # 3. Masukkan data gambar ke tensor input
+        model.set_tensor(input_details[0]['index'], img_array)
+
+        # 4. Jalankan inferensi
+        model.invoke()
+
+        # 5. Ambil hasil dari tensor output → shape: (2,)
+        preds = model.get_tensor(output_details[0]['index'])[0]
 
     top1_idx   = int(np.argmax(preds))
     top1_conf  = float(preds[top1_idx])
-    top1_label = CLASS_NAMES[top1_idx]          # "sakit" atau "sehat"
+    top1_label = CLASS_NAMES[top1_idx]
     conf_pct   = round(top1_conf * 100, 1)
 
     # ── Gambar asli ────────────────────────────────────────────
@@ -304,7 +322,6 @@ elif st.session_state.page == "processing":
         fill_css  = "conf-fill-sakit"
         ciri_list = CIRI_SAKIT
 
-    # -- render kartu utama: badge + confidence bar
     st.markdown(f"""
     <div class="{card_css}">
         <p class="result-badge">{badge}</p>
@@ -316,7 +333,6 @@ elif st.session_state.page == "processing":
     </div>
     """, unsafe_allow_html=True)
 
-    # -- render ciri-ciri sebagai st.markdown terpisah agar HTML-nya bersih
     ciri_html = "".join(f"<li>{c}</li>" for c in ciri_list)
     st.markdown(f"""
     <div class="{card_css}" style="margin-top:-0.8rem;padding-top:0.6rem;">
@@ -330,7 +346,6 @@ elif st.session_state.page == "processing":
 
     sorted_idx = np.argsort(preds)[::-1]
 
-    # Bangun baris tabel satu per satu sebagai string murni
     rows = ""
     for rank, idx in enumerate(sorted_idx, start=1):
         name     = CLASS_NAMES[int(idx)]
