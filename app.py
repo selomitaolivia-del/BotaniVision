@@ -8,25 +8,15 @@ import tensorflow as tf
 
 st.set_page_config(layout="wide", page_title="Botani Vision")
 
-# --- CSS TAMBAHAN AGAR RESPONSIVE DI HP ---
-st.markdown("""
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>
-        /* Memaksa container mengikuti lebar layar di HP */
-        @media (max-width: 600px) {
-            .block-container { padding: 1rem !important; max-width: 100% !important; }
-            .stApp { overflow-x: hidden; }
-        }
-    </style>
-""", unsafe_allow_html=True)
-
 CLASS_NAMES = ["sakit", "sehat"]
 IMG_SIZE    = (224, 224)
 
 # ── Load model TFLite (bukan Keras) ───────────────────────────
 @st.cache_resource
 def load_model():
+    # tf.lite.Interpreter digunakan khusus untuk file .tflite
     interpreter = tf.lite.Interpreter(model_path="botani_model.tflite")
+    # allocate_tensors() wajib dipanggil sebelum inferensi
     interpreter.allocate_tensors()
     return interpreter
 
@@ -77,11 +67,6 @@ if st.session_state.page == "landing":
         transform: translateY(-3px) !important;
         box-shadow: 0 14px 40px rgba(0,0,0,0.45) !important;
     }
-    /* Responsif HP */
-    @media (max-width: 600px) {
-        .title { font-size: 50px !important; }
-        div[data-testid="stButton"] > button { width: 90% !important; }
-    }
     </style>
     """, unsafe_allow_html=True)
 
@@ -123,12 +108,6 @@ if st.session_state.page == "landing":
     .hl-red {{ color:#ef9a9a; font-weight:700; }}
     .btn-placeholder {{ margin-top:48px; height:80px; width:100%; display:flex; align-items:center; justify-content:center; }}
     .btn-placeholder span {{ font-family:'Lato',sans-serif; font-size:13px; color:rgba(255,255,255,0.4); letter-spacing:2px; }}
-    /* HP Media Query */
-    @media (max-width: 600px) {{
-        .title {{ font-size: 50px !important; letter-spacing: 2px !important; }}
-        .subtitle {{ font-size: 16px !important; }}
-        .card {{ min-width: 100% !important; }}
-    }}
     </style></head><body>
     <div class="slide">
         <div class="title">Botani Vision</div>
@@ -165,7 +144,7 @@ if st.session_state.page == "landing":
 
     col1, col2, col3 = st.columns([2, 1, 2])
     with col2:
-        if st.button("Mulai Analisis →", use_container_width=True):
+        if st.button("Mulai Analisis →", use_container_width=False):
             st.session_state.page = "dashboard"
             st.rerun()
 
@@ -185,10 +164,24 @@ elif st.session_state.page == "dashboard":
         background-size: cover; background-position: center; background-attachment: fixed;
     }}
     .block-container {{ max-width:650px !important; margin-top:80px !important; margin-bottom:80px !important; padding:50px !important; background:rgba(20,70,30,0.72); backdrop-filter:blur(20px); border-radius:30px; }}
-    @media (max-width: 600px) {{ .block-container {{ padding: 20px !important; margin-top: 20px !important; }} }}
     .stRadio label, .stRadio p {{ color:#ffffff !important; font-weight:500 !important; }}
+    .stRadio > div > label {{ color:#ffffff !important; }}
+    [data-testid="stFileUploader"] label,
+    [data-testid="stFileUploader"] p,
+    [data-testid="stFileUploader"] span,
+    [data-testid="stFileUploader"] small,
+    [data-testid="stFileUploaderDropzone"] p,
+    [data-testid="stFileUploaderDropzone"] span {{ color:#ffffff !important; }}
+    [data-testid="stFileUploaderDropzoneInstructions"] span,
+    [data-testid="stFileUploaderDropzoneInstructions"] p {{ color:#ffffff !important; }}
     [data-testid="stFileUploaderDropzone"] {{ border:2px dashed rgba(255,255,255,0.45) !important; border-radius:12px !important; background:rgba(255,255,255,0.07) !important; }}
-    div[data-testid="stButton"] > button {{ background:linear-gradient(135deg,#27913e,#1a6630) !important; color:#ffffff !important; border:none !important; border-radius:12px !important; font-weight:700 !important; letter-spacing:1px !important; font-size:16px !important; padding:12px 28px !important; width: 100% !important; }}
+    [data-testid="stFileUploaderDropzone"] button {{ background:rgba(255,255,255,0.18) !important; color:#ffffff !important; border:1px solid rgba(255,255,255,0.40) !important; border-radius:8px !important; }}
+    .stFileUploader > label > div > p {{ color:#ffffff !important; }}
+    [data-testid="stFileUploaderDropzone"] section p {{ color:rgba(255,255,255,0.70) !important; }}
+    [data-testid="stCameraInput"] label {{ color:#ffffff !important; }}
+    .stMarkdown p, .stMarkdown span {{ color:#ffffff !important; }}
+    div[data-testid="stButton"] > button {{ background:linear-gradient(135deg,#27913e,#1a6630) !important; color:#ffffff !important; border:none !important; border-radius:12px !important; font-weight:700 !important; letter-spacing:1px !important; font-size:16px !important; padding:12px 28px !important; }}
+    div[data-testid="stButton"] > button:hover {{ background:linear-gradient(135deg,#2daa48,#1e7a34) !important; transform:translateY(-2px) !important; }}
     </style>
     """, unsafe_allow_html=True)
 
@@ -232,9 +225,27 @@ elif st.session_state.page == "processing":
                     url(data:image/jpeg;base64,{bg_base64});
         background-size: cover; background-position: center; background-attachment: fixed;
     }}
+    h1 {{ text-align:center; color:white; }}
     .img-result-wrapper {{ display:flex; justify-content:center; margin:0 auto 1.5rem auto; max-width:480px; }}
     .img-result-wrapper img {{ width:100%; border-radius:12px; border:2px solid rgba(255,255,255,0.3); box-shadow:0 8px 32px rgba(0,0,0,0.45); }}
-    @media (max-width: 600px) {{ .block-container {{ padding: 20px !important; }} }}
+    .section-title {{ color:white; font-size:1.3rem; font-weight:700; margin-bottom:0.8rem; }}
+    .card-sehat {{ border-radius:12px; padding:1.2rem 1.4rem; margin-bottom:1rem; background:rgba(0,180,80,0.25); border:1px solid rgba(0,220,100,0.55); }}
+    .card-sakit {{ border-radius:12px; padding:1.2rem 1.4rem; margin-bottom:1rem; background:rgba(220,40,40,0.25); border:1px solid rgba(255,80,80,0.55); }}
+    .card-prob  {{ border-radius:12px; padding:1.2rem 1.4rem; margin-bottom:1rem; background:rgba(50,130,220,0.20); border:1px solid rgba(80,160,255,0.45); }}
+    .result-badge {{ font-size:1.25rem; font-weight:800; color:#ffffff; letter-spacing:0.04em; margin:0 0 0.8rem 0; }}
+    .conf-label {{ color:rgba(255,255,255,0.80); font-size:0.88rem; margin-bottom:5px; }}
+    .conf-bg {{ background:rgba(255,255,255,0.15); border-radius:999px; height:10px; overflow:hidden; margin-bottom:1rem; }}
+    .conf-fill-sehat {{ height:100%; border-radius:999px; background:linear-gradient(90deg,#5cb85c,#a5d6a7); }}
+    .conf-fill-sakit {{ height:100%; border-radius:999px; background:linear-gradient(90deg,#e53935,#ef9a9a); }}
+    .ciri-label {{ color:rgba(255,255,255,0.75); font-size:0.85rem; margin-bottom:0.4rem; }}
+    .ciri-list {{ color:rgba(255,255,255,0.88); font-size:0.9rem; padding-left:1.2rem; margin:0; line-height:1.8; }}
+    .ciri-list li {{ margin-bottom:0.2rem; }}
+    .prob-table {{ width:100%; border-collapse:collapse; font-size:0.88rem; }}
+    .prob-table th {{ color:rgba(255,255,255,0.55); font-weight:600; text-align:left; padding:4px 8px; border-bottom:1px solid rgba(255,255,255,0.15); }}
+    .prob-table td {{ color:rgba(255,255,255,0.85); padding:6px 8px; }}
+    .prob-table tr:hover td {{ background:rgba(255,255,255,0.06); }}
+    .stButton > button {{ background:rgba(255,255,255,0.12) !important; color:white !important; border:1px solid rgba(255,255,255,0.40) !important; border-radius:8px !important; font-weight:600 !important; }}
+    .stButton > button:hover {{ background:rgba(255,255,255,0.25) !important; }}
     </style>
     """, unsafe_allow_html=True)
 
@@ -242,14 +253,24 @@ elif st.session_state.page == "processing":
 
     img = st.session_state.image
 
+    # ── Inferensi TFLite (bukan model.predict) ─────────────────
     with st.spinner("Menganalisis gambar daun..."):
+        # 1. Resize dan normalisasi gambar
         img_resized = cv2.resize(img, IMG_SIZE)
         img_array   = img_resized.astype("float32") / 255.0
-        img_array   = np.expand_dims(img_array, axis=0)
+        img_array   = np.expand_dims(img_array, axis=0)  # shape: (1, 224, 224, 3)
+
+        # 2. Ambil detail input & output tensor dari interpreter
         input_details  = model.get_input_details()
         output_details = model.get_output_details()
+
+        # 3. Masukkan data gambar ke tensor input
         model.set_tensor(input_details[0]['index'], img_array)
+
+        # 4. Jalankan inferensi
         model.invoke()
+
+        # 5. Ambil hasil dari tensor output → shape: (2,)
         preds = model.get_tensor(output_details[0]['index'])[0]
 
     top1_idx   = int(np.argmax(preds))
@@ -257,6 +278,7 @@ elif st.session_state.page == "processing":
     top1_label = CLASS_NAMES[top1_idx]
     conf_pct   = round(top1_conf * 100, 1)
 
+    # ── Gambar asli ────────────────────────────────────────────
     _, buf  = cv2.imencode(".jpg", cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
     img_b64 = base64.b64encode(buf).decode()
 
@@ -264,11 +286,96 @@ elif st.session_state.page == "processing":
     <div class="img-result-wrapper">
         <img src="data:image/jpeg;base64,{img_b64}" alt="Gambar Dianalisis" />
     </div>
+    <p style="text-align:center;color:rgba(255,255,255,0.50);font-size:0.8rem;
+              margin-top:-0.8rem;margin-bottom:1.4rem;">Gambar yang Dianalisis</p>
     """, unsafe_allow_html=True)
 
-    # (Sisa kode diagnosis dan tombol tetap sama)
-    # [Tambahkan sisa kode asli Anda di sini...]
-    
+    # ── Hasil Diagnosis ────────────────────────────────────────
+    st.markdown('<p class="section-title">Hasil Diagnosis</p>', unsafe_allow_html=True)
+
+    CIRI_SEHAT = [
+        "Warna daun hijau merata dan segar.",
+        "Permukaan daun utuh tanpa kerusakan.",
+        "Tidak terdapat bercak kuning, cokelat, atau hitam.",
+        "Tidak berlubang akibat hama.",
+        "Tidak layu atau mengering.",
+        "Bentuk daun normal sesuai jenis tanaman.",
+    ]
+    CIRI_SAKIT = [
+        "Daun mengalami layu atau kehilangan kesegaran.",
+        "Terdapat bercak kuning, cokelat, atau hitam pada permukaan daun.",
+        "Daun berlubang akibat serangan hama.",
+        "Tepi daun mengering atau rusak.",
+        "Warna daun tidak merata dan mengalami perubahan warna (klorosis).",
+        "Daun tampak keriting, cacat, atau mengalami deformasi.",
+        "Menunjukkan gejala kerusakan akibat penyakit, hama, atau faktor lingkungan.",
+    ]
+
+    if top1_label == "sehat":
+        card_css  = "card-sehat"
+        badge     = "✅ Daun Sehat"
+        fill_css  = "conf-fill-sehat"
+        ciri_list = CIRI_SEHAT
+    else:
+        card_css  = "card-sakit"
+        badge     = "⚠️ Daun Sakit"
+        fill_css  = "conf-fill-sakit"
+        ciri_list = CIRI_SAKIT
+
+    st.markdown(f"""
+    <div class="{card_css}">
+        <p class="result-badge">{badge}</p>
+        <p class="conf-label">Tingkat Keyakinan Model: <strong>{conf_pct}%</strong></p>
+        <div class="conf-bg">
+            <div class="{fill_css}" style="width:{conf_pct}%;"></div>
+        </div>
+        <p class="ciri-label">Ciri-ciri daun {"sehat" if top1_label == "sehat" else "sakit"}:</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    ciri_html = "".join(f"<li>{c}</li>" for c in ciri_list)
+    st.markdown(f"""
+    <div class="{card_css}" style="margin-top:-0.8rem;padding-top:0.6rem;">
+        <ul class="ciri-list">{ciri_html}</ul>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # ── Distribusi Probabilitas ────────────────────────────────
+    st.markdown('<p class="section-title" style="margin-top:1rem;">Distribusi Probabilitas</p>',
+                unsafe_allow_html=True)
+
+    sorted_idx = np.argsort(preds)[::-1]
+
+    rows = ""
+    for rank, idx in enumerate(sorted_idx, start=1):
+        name     = CLASS_NAMES[int(idx)]
+        pct      = round(float(preds[idx]) * 100, 2)
+        icon     = "✅" if name == "sehat" else "⚠️"
+        is_top   = rank == 1
+        td_style = "font-weight:800;color:#ffffff;" if is_top else "color:rgba(255,255,255,0.80);"
+        rows += (
+            f"<tr>"
+            f"<td style='{td_style}'>{rank}</td>"
+            f"<td style='{td_style}'>{icon} {name.capitalize()}</td>"
+            f"<td style='{td_style}'>{pct}%</td>"
+            f"</tr>"
+        )
+
+    st.markdown(f"""
+    <div class="card-prob">
+        <table class="prob-table">
+            <thead>
+                <tr>
+                    <th>#</th><th>Kelas</th><th>Probabilitas</th>
+                </tr>
+            </thead>
+            <tbody>{rows}</tbody>
+        </table>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # ── Tombol navigasi ────────────────────────────────────────
+    st.markdown("<br>", unsafe_allow_html=True)
     col1, col2 = st.columns(2)
     with col1:
         if st.button("← Kembali ke Dashboard", use_container_width=True):
